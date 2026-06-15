@@ -1,0 +1,166 @@
+{
+  "plugins": [
+    {
+      "name": "PMD",
+      "purpose": "Static source-code analysis that detects style, design, and best-practice violations by inspecting Java source files against configurable rule sets without needing to run the code.",
+      "configuration_steps": [
+        "Add maven-pmd-plugin 3.21.0 to <build><plugins> in pom.xml",
+        "Set <targetJdk>11</targetJdk> to match the project's Java version",
+        "Set <failOnViolation>false</failOnViolation> so the build continues and reports are produced",
+        "Enable all six rule sets: bestpractices, codestyle, design, errorprone, multithreading, performance",
+        "Run with: mvn pmd:pmd"
+      ],
+      "issues_found": [
+        "CManager.java:6 – AtLeastOneConstructor (Code Style): Class declares no explicit constructor",
+        "CManager.java:10 – ShortMethodName (Code Style): Method name 'aC' is too short",
+        "CManager.java:10 – ShortVariable (Code Style): Parameter 'n' is too short",
+        "CManager.java:10 – MethodArgumentCouldBeFinal (Code Style): Parameter 'n' is never reassigned and could be final",
+        "CManager.java:12 – SystemPrintln (Best Practices): System.out.println used instead of a logging framework",
+        "CManager.java:15 – ShortMethodName (Code Style): Method name 'aO' is too short",
+        "CManager.java:15 – ShortVariable (Code Style): Parameter 'o' is too short",
+        "CManager.java:15 – MethodArgumentCouldBeFinal (Code Style): Parameter 'o' is never reassigned",
+        "CManager.java:20 – ShortMethodName (Code Style): Method name 'pO' is too short",
+        "CManager.java:20 – ShortVariable (Code Style): Parameter 'c' is too short",
+        "CManager.java:20 – MethodArgumentCouldBeFinal (Code Style): Parameter 'c' is never reassigned",
+        "CManager.java:22-24 – ForLoopCanBeForeach (Best Practices): Index-based for loop can be replaced with for-each",
+        "CManager.java:27 – ShortMethodName (Code Style): Method name 'gR' is too short",
+        "CManager.java:29-31 – ForLoopCanBeForeach (Best Practices): Index-based for loop in gR can be replaced with for-each",
+        "CManager.java:33-35 – ForLoopCanBeForeach (Best Practices): Second index-based for loop in gR can be replaced with for-each",
+        "CManager.java:39 – ShortVariable (Code Style): Local variable 'm' is too short",
+        "CManager.java:39 – LocalVariableCouldBeFinal (Code Style): Local variable 'm' could be declared final"
+      ],
+      "screenshot_hint": "Run 'mvn pmd:pmd' then open target/site/pmd.html in a browser, or inspect target/pmd.xml for the raw violation list"
+    },
+    {
+      "name": "CPD",
+      "purpose": "Copy/Paste Detector (bundled with PMD) that scans source files for duplicated blocks of code above a configurable token threshold, helping identify refactoring candidates.",
+      "configuration_steps": [
+        "CPD is included with maven-pmd-plugin — no extra dependency required",
+        "Set <minimumTokens>50</minimumTokens> in the PMD plugin configuration to control duplicate-block sensitivity",
+        "Run with: mvn pmd:cpd  (separate goal from pmd:pmd)"
+      ],
+      "issues_found": [
+        "No duplicate code blocks found above the 50-token threshold across CManager.java and CustomerManager.java",
+        "The two files share structural similarity (both iterate over lists) but differ enough in token count per block that no duplication is flagged",
+        "CPD output: <pmd-cpd/> (empty result set — zero duplicates detected)"
+      ],
+      "screenshot_hint": "Run 'mvn pmd:cpd' then open target/site/cpd.html; the page will show 'No duplications found' when the result is clean"
+    },
+    {
+      "name": "SpotBugs",
+      "purpose": "Bytecode-level bug detector (successor to FindBugs) that analyses compiled .class files for patterns associated with correctness, bad practice, performance, and security bugs.",
+      "configuration_steps": [
+        "Add spotbugs-maven-plugin 4.9.3.0 to <build><plugins> in pom.xml",
+        "Set <effort>Max</effort> to enable all analysis passes",
+        "Set <threshold>Low</threshold> to report even low-confidence findings",
+        "Set <failOnError>false</failOnError> so the build continues and the XML report is produced",
+        "Set <xmlOutput>true</xmlOutput> to generate target/spotbugsXml.xml",
+        "Set JAVA_HOME to Java 21 when running (Java 25 bytecode is unsupported by SpotBugs 4.9.3): JAVA_HOME=.../java/21.0.10-ms mvn spotbugs:spotbugs",
+        "Run with: JAVA_HOME=/usr/local/sdkman/candidates/java/21.0.10-ms mvn spotbugs:spotbugs"
+      ],
+      "issues_found": [
+        "CManager.java:7 – PA_PUBLIC_MUTABLE_OBJECT_ATTRIBUTE (BAD_PRACTICE, rank 19): Field 'cList' is a public mutable List; external code can modify the list directly, violating encapsulation (SEI CERT OBJ01-J)",
+        "CManager.java:8 – PA_PUBLIC_MUTABLE_OBJECT_ATTRIBUTE (BAD_PRACTICE, rank 19): Field 'oList' is a public mutable List; same encapsulation risk as cList",
+        "CustomerManager.java: 0 bugs found — the refactored class uses private final fields and exposes only unmodifiable views, eliminating both SpotBugs findings"
+      ],
+      "screenshot_hint": "Run the SpotBugs goal then open target/spotbugsXml.xml, or run 'mvn spotbugs:gui' to launch the interactive SpotBugs GUI showing bugs per class"
+    }
+  ],
+  "manual_review": {
+    "legibility_issues": [
+      "Class name 'CManager' reveals no intent; a reader cannot tell whether it manages customers, connections, configurations, or something else",
+      "Method names 'aC', 'aO', 'pO', 'gR' are meaningless abbreviations that force the reader to trace every call site to understand intent",
+      "Local variable 'm' in main() gives no hint that it is a CManager instance",
+      "gR() mixes two unrelated report blocks (customers and orders) in a single method body with no visual or structural separation"
+    ],
+    "naming_issues": [
+      "'CManager' should be 'CustomerManager' to express the domain concept",
+      "'cList' should be 'customers' — 'List' in a name is a type annotation, not a domain concept",
+      "'oList' should be 'orders' for the same reason",
+      "'aC(String n)' should be 'addCustomer(String customerName)'",
+      "'aO(String o)' should be 'addOrder(String order)'",
+      "'pO(String c)' should be 'processOrdersFor(String customerName)'",
+      "'gR()' should be 'generateReport()'"
+    ],
+    "cohesion_issues": [
+      "gR() violates the Single Responsibility Principle by printing both a customer report and an order report in one method; it should delegate to printCustomerReport() and printOrderReport()",
+      "CManager conflates customer management and order management state in a single class with no clear boundary between the two responsibilities",
+      "main() acts as an integration harness and a demonstration script inside the domain class, mixing concerns"
+    ],
+    "error_handling_issues": [
+      "aC(), aO(), and pO() accept null or blank strings silently and add them to the lists without any guard, leading to corrupt state and uninformative output",
+      "No validation is performed before calling List.get(i) in the index-based loops (though the bounds are correct, the pattern is fragile)",
+      "There is no mechanism to signal when processOrdersFor() is called for a customer name that does not exist in the customers list"
+    ]
+  },
+  "refactoring_applied": [
+    {
+      "original": "public class CManager",
+      "refactored": "public class CustomerManager",
+      "reason": "Meaningful name: the class manages customers and orders; the abbreviation 'C' was cryptic"
+    },
+    {
+      "original": "public List<String> cList = new ArrayList<>();\npublic List<String> oList = new ArrayList<>();",
+      "refactored": "private final List<String> customers = new ArrayList<>();\nprivate final List<String> orders = new ArrayList<>();",
+      "reason": "Encapsulation: public mutable fields allow any caller to modify internal state directly (confirmed as bugs by SpotBugs PA_PUBLIC_MUTABLE_OBJECT_ATTRIBUTE). Fields are also made final to express that the reference itself is never reassigned"
+    },
+    {
+      "original": "public void aC(String n)",
+      "refactored": "public void addCustomer(String customerName)",
+      "reason": "Meaningful names for both the method and its parameter; eliminates ShortMethodName and ShortVariable PMD violations"
+    },
+    {
+      "original": "public void aO(String o)",
+      "refactored": "public void addOrder(String order)",
+      "reason": "Same rationale as addCustomer — removes cryptic abbreviation"
+    },
+    {
+      "original": "public void pO(String c)",
+      "refactored": "public void processOrdersFor(String customerName)",
+      "reason": "Self-documenting name; verb phrase expresses action and subject clearly"
+    },
+    {
+      "original": "public void gR() { /* prints both customer and order sections */ }",
+      "refactored": "public void generateReport() { printCustomerReport(); printOrderReport(); }\nprivate void printCustomerReport() { ... }\nprivate void printOrderReport() { ... }",
+      "reason": "Single Responsibility Principle: each private method does one thing; generateReport() orchestrates without containing rendering logic"
+    },
+    {
+      "original": "for (int i = 0; i < oList.size(); i++) { System.out.println(oList.get(i)); }",
+      "refactored": "for (String order : orders) { System.out.println(\"Processing order: \" + order); }",
+      "reason": "Enhanced for-each is idiomatic Java for List iteration; eliminates the ForLoopCanBeForeach PMD violation and removes the brittle index variable"
+    },
+    {
+      "original": "public void aC(String n) { cList.add(n); }",
+      "refactored": "public void addCustomer(String customerName) {\n    if (customerName == null || customerName.trim().isEmpty()) {\n        throw new IllegalArgumentException(\"Customer name must not be null or blank.\");\n    }\n    customers.add(customerName);\n}",
+      "reason": "Input validation at system boundary: null or blank names would silently corrupt the list; the exception fails fast with a clear message"
+    },
+    {
+      "original": "CManager m = new CManager();",
+      "refactored": "CustomerManager manager = new CustomerManager();",
+      "reason": "Variable name 'm' violated ShortVariable (PMD); 'manager' expresses the role clearly"
+    },
+    {
+      "original": "public List<String> cList = new ArrayList<>(); (accessed directly by callers)",
+      "refactored": "public List<String> getCustomers() { return Collections.unmodifiableList(customers); }\npublic List<String> getOrders() { return Collections.unmodifiableList(orders); }",
+      "reason": "Provides read access without exposing the mutable backing list; callers cannot call .add()/.remove() on the returned view"
+    }
+  ],
+  "comparison": {
+    "found_by_both": [
+      "Public mutable fields cList and oList — flagged by SpotBugs (PA_PUBLIC_MUTABLE_OBJECT_ATTRIBUTE) and identified in manual review as an encapsulation violation",
+      "Cryptic method and variable names — PMD flagged ShortMethodName and ShortVariable; manual review identified the same names as a legibility and naming problem",
+      "Index-based for loops — PMD flagged ForLoopCanBeForeach; manual review identified these as non-idiomatic and fragile patterns"
+    ],
+    "only_manual": [
+      "Single Responsibility violation in gR() — the method conflates two distinct reporting concerns; PMD and SpotBugs did not flag this as a separate issue",
+      "Missing validation for customerName in processOrdersFor() when the name does not exist in the customers list — tools flagged lack of null checks but not the semantic gap of unknown-customer processing",
+      "Class-level cohesion concern — customer and order state co-located in one class without a clear domain boundary; static tools do not reason about domain design"
+    ],
+    "only_automated": [
+      "PMD AtLeastOneConstructor — the class relies on the implicit default constructor; tools flag this as a code-style gap even though functionally it is not a bug",
+      "PMD MethodArgumentCouldBeFinal — parameters never reassigned could be declared final for explicitness; this is a compiler-level optimization hint not typically caught in manual review",
+      "PMD LocalVariableCouldBeFinal — local variable 'm' in main() could be final; minor style point surfaced only by static analysis",
+      "SpotBugs SEI CERT OBJ01-J reference — the tool cited the specific security-coding standard violated by the public mutable fields, providing a normative citation that manual review would not typically include"
+    ]
+  }
+}
